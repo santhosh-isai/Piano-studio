@@ -1,0 +1,664 @@
+import { useState, useMemo } from "react";
+
+// ─── Bright, colorful palette ───────────────────────────────────
+const C = {
+  bg: "#FFF8F0",
+  surface: "#FFFFFF",
+  card: "#FFFFFF",
+  border: "#E8D5C0",
+  borderFocus: "#F97316",
+  orange: "#F97316",
+  orangeLight: "#FFF0E6",
+  pink: "#EC4899",
+  pinkLight: "#FDF2F8",
+  teal: "#0D9488",
+  tealLight: "#F0FDFA",
+  violet: "#7C3AED",
+  violetLight: "#F5F3FF",
+  green: "#16A34A",
+  greenLight: "#F0FDF4",
+  red: "#DC2626",
+  redLight: "#FEF2F2",
+  amber: "#D97706",
+  amberLight: "#FFFBEB",
+  blue: "#2563EB",
+  blueLight: "#EFF6FF",
+  text: "#1C0A00",
+  textMid: "#6B4C2A",
+  textLight: "#A87C50",
+  shadow: "0 2px 12px rgba(249,115,22,0.10)",
+  shadowMd: "0 4px 24px rgba(249,115,22,0.14)",
+};
+
+const LEVELS = ["Beginner","Elementary","Intermediate","Advanced","Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Grade 7","Grade 8","Diploma"];
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const PIECES_LIST = ["Für Elise","Moonlight Sonata","Clair de Lune","Canon in D","River Flows in You","Comptine d'un autre été","Gymnopédie No.1","The Entertainer","Maple Leaf Rag","Twinkle Twinkle","Mary Had a Little Lamb","Ode to Joy"];
+const AVATARS = ["🎹","🎵","🎶","🎀","🌸","🌻","⭐","🦋","🌙","🎸","🎺","🎻"];
+const COLORS = ["#F97316","#EC4899","#0D9488","#7C3AED","#16A34A","#2563EB","#D97706","#DC2626","#9333EA","#0891B2"];
+
+const fmt = (d) => d ? new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "—";
+const daysUntil = (d) => Math.ceil((new Date(d)-new Date("2026-06-02"))/86400000);
+
+// ─── Seed ────────────────────────────────────────────────────────
+const SEED = {
+  students:[
+    {id:1,name:"Aanya Mehta",age:10,level:"Grade 2",phone:"98765 43210",email:"aanya@email.com",avatar:"🎀",color:"#F97316",joinDate:"2025-01-15",lessonDay:"Monday",lessonTime:"4:00 PM",feeMonthly:2500},
+    {id:2,name:"Rohan Kapoor",age:14,level:"Grade 4",phone:"98765 11111",email:"rohan@email.com",avatar:"🎵",color:"#2563EB",joinDate:"2024-08-01",lessonDay:"Wednesday",lessonTime:"5:00 PM",feeMonthly:3000},
+    {id:3,name:"Priya Singh",age:8,level:"Beginner",phone:"98765 22222",email:"priya@email.com",avatar:"🌸",color:"#EC4899",joinDate:"2026-01-10",lessonDay:"Tuesday",lessonTime:"3:30 PM",feeMonthly:2000},
+    {id:4,name:"Karthik Nair",age:17,level:"Grade 6",phone:"98765 33333",email:"karthik@email.com",avatar:"🎹",color:"#0D9488",joinDate:"2023-06-20",lessonDay:"Thursday",lessonTime:"6:00 PM",feeMonthly:3500},
+    {id:5,name:"Meera Joshi",age:12,level:"Intermediate",phone:"98765 44444",email:"meera@email.com",avatar:"🌻",color:"#7C3AED",joinDate:"2024-11-05",lessonDay:"Friday",lessonTime:"4:30 PM",feeMonthly:2800},
+  ],
+  sessions:[
+    {id:1,studentId:1,date:"2026-05-26",attended:true,whatLearnt:"Right hand melody of Für Elise bars 1–22. Finger independence for RH 3-4-5.",homework:"Practice bars 1–22 RH slowly with metronome at 60bpm. 20 min daily.",piece:"Für Elise",duration:45},
+    {id:2,studentId:2,date:"2026-05-28",attended:true,whatLearnt:"Beethoven Sonatina in G – dynamics and phrasing. Introduced pp vs ff contrast.",homework:"Record yourself playing the first page and listen back. Fix dynamics.",piece:"Sonatina in G",duration:60},
+    {id:3,studentId:3,date:"2026-05-27",attended:false,whatLearnt:"",homework:"",piece:"",duration:30},
+    {id:4,studentId:4,date:"2026-05-29",attended:true,whatLearnt:"Chopin Nocturne Op.9 No.2 – ornamental trills and rubato.",homework:"Trills exercise 5 min daily. Memorise bars 1–12 LH.",piece:"Nocturne Op.9 No.2",duration:60},
+    {id:5,studentId:5,date:"2026-05-30",attended:true,whatLearnt:"Sight-reading Grade 3 piece. C major and A minor scales in contrary motion.",homework:"Scales practice — all white key majors hands together. 15 min.",piece:"Sight Reading",duration:45},
+    {id:6,studentId:1,date:"2026-06-02",attended:true,whatLearnt:"Added LH Alberti bass to Für Elise. Hands together slowly.",homework:"HT practice bars 1–8 at 50bpm. Do NOT rush.",piece:"Für Elise",duration:45},
+  ],
+  fees:[
+    {id:1,studentId:1,month:"May 2026",amount:2500,paid:2500,paidDate:"2026-05-01",status:"paid"},
+    {id:2,studentId:2,month:"May 2026",amount:3000,paid:3000,paidDate:"2026-05-03",status:"paid"},
+    {id:3,studentId:3,month:"May 2026",amount:2000,paid:0,paidDate:null,status:"pending"},
+    {id:4,studentId:4,month:"May 2026",amount:3500,paid:3500,paidDate:"2026-05-01",status:"paid"},
+    {id:5,studentId:5,month:"May 2026",amount:2800,paid:1400,paidDate:"2026-05-10",status:"partial"},
+    {id:6,studentId:1,month:"June 2026",amount:2500,paid:0,paidDate:null,status:"pending"},
+    {id:7,studentId:2,month:"June 2026",amount:3000,paid:0,paidDate:null,status:"pending"},
+    {id:8,studentId:4,month:"June 2026",amount:3500,paid:3500,paidDate:"2026-06-01",status:"paid"},
+  ],
+  exams:[
+    {id:1,studentId:1,name:"ABRSM Grade 2",date:"2026-07-15",venue:"Trinity Music Centre",pieces:"Für Elise, Sonatina in C, Minuet in G",status:"upcoming",result:""},
+    {id:2,studentId:4,name:"ABRSM Grade 6",date:"2026-08-10",venue:"Trinity Music Centre",pieces:"Nocturne Op.9 No.2, Bach Invention, Sonatina",status:"upcoming",result:""},
+    {id:3,studentId:2,name:"Trinity Grade 4",date:"2026-05-01",venue:"Trinity Music Centre",pieces:"Sonatina in G, Waltz, Study",status:"completed",result:"Merit – 86/100"},
+  ],
+};
+
+// ─── Reusable primitives ─────────────────────────────────────────
+const inp = {background:C.surface,color:C.text,border:`1.5px solid ${C.border}`,borderRadius:10,padding:"10px 13px",fontSize:13,width:"100%",boxSizing:"border-box",fontFamily:"'Nunito',sans-serif",outline:"none"};
+const Inp = ({style,...p})=><input {...p} style={{...inp,...style}} onFocus={e=>e.target.style.borderColor=C.borderFocus} onBlur={e=>e.target.style.borderColor=C.border}/>;
+const Sel = ({style,children,...p})=><select {...p} style={{...inp,...style}}>{children}</select>;
+const Ta  = ({style,...p})=><textarea {...p} style={{...inp,resize:"vertical",...style}} onFocus={e=>e.target.style.borderColor=C.borderFocus} onBlur={e=>e.target.style.borderColor=C.border}/>;
+
+const PrimaryBtn = ({children,onClick,style,color})=>(
+  <button onClick={onClick} style={{background:color||C.orange,color:"#fff",border:"none",borderRadius:10,padding:"10px 20px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"'Nunito',sans-serif",boxShadow:`0 2px 8px ${(color||C.orange)}55`,...style}}>{children}</button>
+);
+const GhostBtn = ({children,onClick,style})=>(
+  <button onClick={onClick} style={{background:"transparent",color:C.textMid,border:`1.5px solid ${C.border}`,borderRadius:10,padding:"9px 16px",fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"'Nunito',sans-serif",...style}}>{children}</button>
+);
+
+const Badge = ({label,color,bg})=>(
+  <span style={{background:bg||color+"22",color,borderRadius:20,padding:"3px 10px",fontSize:11,fontWeight:700,whiteSpace:"nowrap"}}>{label}</span>
+);
+
+const Tag = ({label,color})=>(
+  <span style={{background:color+"18",color,borderRadius:6,padding:"2px 8px",fontSize:11,fontWeight:600}}>{label}</span>
+);
+
+// ─── Modal ───────────────────────────────────────────────────────
+const Modal = ({title,onClose,children,accentColor})=>(
+  <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(28,10,0,0.45)",zIndex:300,display:"flex",alignItems:"flex-end",justifyContent:"center",backdropFilter:"blur(2px)"}}>
+    <div onClick={e=>e.stopPropagation()} style={{background:C.bg,borderRadius:"22px 22px 0 0",padding:22,width:"100%",maxWidth:520,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 -8px 40px rgba(0,0,0,0.18)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+        <div style={{fontWeight:800,fontSize:17,color:accentColor||C.orange,fontFamily:"'Playfair Display',Georgia,serif"}}>{title}</div>
+        <button onClick={onClose} style={{background:C.border,border:"none",color:C.textMid,width:30,height:30,borderRadius:"50%",cursor:"pointer",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"inherit"}}>✕</button>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+// ─── Inline editable field ────────────────────────────────────────
+const EditField = ({label,value,onSave,type="text",options,multiline,placeholder,icon})=>{
+  const [editing,setEditing]=useState(false);
+  const [val,setVal]=useState(value);
+  const commit=()=>{onSave(val);setEditing(false);};
+  return(
+    <div style={{marginBottom:10}}>
+      <div style={{fontSize:11,color:C.textLight,fontWeight:600,marginBottom:4,textTransform:"uppercase",letterSpacing:0.5}}>{icon&&<span style={{marginRight:4}}>{icon}</span>}{label}</div>
+      {editing?(
+        <div style={{display:"flex",gap:8,alignItems:"flex-start"}}>
+          {multiline
+            ?<Ta rows={3} value={val} onChange={e=>setVal(e.target.value)} autoFocus style={{flex:1}}/>
+            :options
+              ?<Sel value={val} onChange={e=>setVal(e.target.value)} style={{flex:1}}>{options.map(o=><option key={o} value={o}>{o}</option>)}</Sel>
+              :<Inp type={type} value={val} onChange={e=>setVal(e.target.value)} autoFocus style={{flex:1}} placeholder={placeholder}/>
+          }
+          <PrimaryBtn onClick={commit} style={{padding:"9px 14px",flexShrink:0}}>✓</PrimaryBtn>
+          <GhostBtn onClick={()=>{setVal(value);setEditing(false);}} style={{padding:"9px 12px",flexShrink:0}}>✕</GhostBtn>
+        </div>
+      ):(
+        <div onClick={()=>setEditing(true)} style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:C.surface,border:`1.5px solid ${C.border}`,borderRadius:10,padding:"9px 13px",cursor:"pointer",transition:"border-color 0.15s"}}
+          onMouseEnter={e=>e.currentTarget.style.borderColor=C.orange}
+          onMouseLeave={e=>e.currentTarget.style.borderColor=C.border}>
+          <span style={{fontSize:13,color:value?C.text:C.textLight}}>{value||<span style={{color:C.textLight,fontStyle:"italic"}}>{placeholder||"Tap to edit"}</span>}</span>
+          <span style={{fontSize:12,color:C.textLight,marginLeft:8}}>✏️</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Fee status logic ────────────────────────────────────────────
+const feeStatus=(paid,amount)=>paid>=amount?"paid":paid>0?"partial":"pending";
+const feeColor=(s)=>s==="paid"?C.green:s==="partial"?C.amber:C.red;
+
+// ─── Student card (list) ─────────────────────────────────────────
+const StudentCard=({student,sessions,fees,onSelect})=>{
+  const total=sessions.filter(s=>s.studentId===student.id).length;
+  const present=sessions.filter(s=>s.studentId===student.id&&s.attended).length;
+  const pct=total?Math.round(present/total*100):0;
+  const due=fees.filter(f=>f.studentId===student.id&&f.status!=="paid").reduce((s,f)=>s+(f.amount-f.paid),0);
+  return(
+    <div onClick={()=>onSelect(student)} style={{background:C.card,borderRadius:18,padding:16,border:`2px solid ${C.border}`,cursor:"pointer",boxShadow:C.shadow,transition:"all 0.15s",marginBottom:12}}
+      onMouseEnter={e=>{e.currentTarget.style.borderColor=student.color;e.currentTarget.style.boxShadow=`0 4px 20px ${student.color}33`;}}
+      onMouseLeave={e=>{e.currentTarget.style.borderColor=C.border;e.currentTarget.style.boxShadow=C.shadow;}}>
+      <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:12}}>
+        <div style={{width:48,height:48,borderRadius:14,background:student.color+"20",border:`2.5px solid ${student.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>{student.avatar}</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:800,fontSize:15,color:C.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontFamily:"'Playfair Display',serif"}}>{student.name}</div>
+          <div style={{fontSize:12,color:C.textMid,marginTop:2}}>{student.level} · Age {student.age}</div>
+        </div>
+        {due>0&&<Badge label={`₹${due.toLocaleString()} due`} color={C.red}/>}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+        {[
+          {v:`${pct}%`,l:"Attendance",c:pct>=75?C.green:C.red},
+          {v:present,l:"Classes",c:C.blue},
+          {v:student.lessonDay?.slice(0,3)||"—",l:student.lessonTime||"—",c:student.color},
+        ].map(s=>(
+          <div key={s.l} style={{background:s.c+"12",borderRadius:10,padding:"8px",textAlign:"center",border:`1px solid ${s.c}22`}}>
+            <div style={{fontWeight:800,fontSize:17,color:s.c}}>{s.v}</div>
+            <div style={{fontSize:10,color:C.textLight,marginTop:1}}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ─── Student Detail ──────────────────────────────────────────────
+const StudentDetail=({student:initStudent,data,setData,onBack})=>{
+  const [tab,setTab]=useState("sessions");
+  const [modal,setModal]=useState(null);
+  const [form,setForm]=useState({});
+  const [editSess,setEditSess]=useState(null); // session being edited
+
+  const student=data.students.find(s=>s.id===initStudent.id)||initStudent;
+
+  const updateStudent=(field,val)=>{
+    setData(p=>({...p,students:p.students.map(s=>s.id===student.id?{...s,[field]:val}:s)}));
+  };
+
+  const sessions=data.sessions.filter(s=>s.studentId===student.id).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const fees=data.fees.filter(f=>f.studentId===student.id);
+  const exams=data.exams.filter(e=>e.studentId===student.id);
+  const totalFee=fees.reduce((s,f)=>s+f.amount,0);
+  const paidFee=fees.reduce((s,f)=>s+f.paid,0);
+  const present=sessions.filter(s=>s.attended).length;
+  const pct=sessions.length?Math.round(present/sessions.length*100):0;
+
+  const saveNew=(type,rec)=>{
+    setData(p=>({...p,[type]:[...p[type],{...rec,id:Date.now(),studentId:student.id}]}));
+    setModal(null);setForm({});
+  };
+
+  const updateSession=(id,field,val)=>{
+    setData(p=>({...p,sessions:p.sessions.map(s=>s.id===id?{...s,[field]:val}:s)}));
+  };
+
+  const updateFee=(id,updates)=>{
+    setData(p=>({...p,fees:p.fees.map(f=>{
+      if(f.id!==id)return f;
+      const merged={...f,...updates};
+      merged.status=feeStatus(merged.paid,merged.amount);
+      return merged;
+    })}));
+  };
+
+  const updateExam=(id,field,val)=>{
+    setData(p=>({...p,exams:p.exams.map(e=>e.id===id?{...e,[field]:val}:e)}));
+  };
+
+  const deleteRecord=(type,id)=>{
+    if(window.confirm("Delete this record?"))
+      setData(p=>({...p,[type]:p[type].filter(r=>r.id!==id)}));
+  };
+
+  return(
+    <div>
+      <button onClick={onBack} style={{background:"none",border:"none",color:C.orange,cursor:"pointer",fontSize:14,marginBottom:14,display:"flex",alignItems:"center",gap:6,fontFamily:"'Nunito',sans-serif",fontWeight:700}}>
+        ← All Students
+      </button>
+
+      {/* Profile header — fully editable */}
+      <div style={{background:`linear-gradient(135deg,${student.color}18,${student.color}08)`,borderRadius:20,padding:18,marginBottom:16,border:`2px solid ${student.color}44`,boxShadow:`0 4px 20px ${student.color}22`}}>
+        <div style={{display:"flex",gap:14,alignItems:"center",marginBottom:16}}>
+          {/* Avatar picker */}
+          <div style={{position:"relative"}}>
+            <div style={{width:60,height:60,borderRadius:16,background:student.color+"25",border:`2.5px solid ${student.color}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:30,cursor:"pointer"}}
+              onClick={()=>setModal("avatar")}>{student.avatar}</div>
+            <div style={{position:"absolute",bottom:-4,right:-4,background:C.orange,borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:"#fff",cursor:"pointer",border:"2px solid #fff"}} onClick={()=>setModal("avatar")}>✏️</div>
+          </div>
+          <div style={{flex:1,minWidth:0}}>
+            <EditField label="Student Name" value={student.name} onSave={v=>updateStudent("name",v)} icon="👤"/>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:6}}>
+              <Tag label={student.level} color={student.color}/>
+              <Tag label={`Age ${student.age}`} color={C.blue}/>
+            </div>
+          </div>
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          <EditField label="Phone" value={student.phone} onSave={v=>updateStudent("phone",v)} icon="📞" placeholder="Phone number"/>
+          <EditField label="Email" value={student.email} onSave={v=>updateStudent("email",v)} icon="📧" placeholder="Email address"/>
+          <EditField label="Level" value={student.level} onSave={v=>updateStudent("level",v)} icon="🎓" options={LEVELS}/>
+          <EditField label="Age" value={String(student.age||"")} onSave={v=>updateStudent("age",parseInt(v))} type="number" icon="🎂" placeholder="Age"/>
+          <EditField label="Lesson Day" value={student.lessonDay} onSave={v=>updateStudent("lessonDay",v)} icon="📅" options={DAYS}/>
+          <EditField label="Lesson Time" value={student.lessonTime} onSave={v=>updateStudent("lessonTime",v)} icon="🕐" placeholder="e.g. 4:00 PM"/>
+          <EditField label="Monthly Fee ₹" value={String(student.feeMonthly||"")} onSave={v=>updateStudent("feeMonthly",parseInt(v))} type="number" icon="💰" placeholder="Amount"/>
+          <EditField label="Join Date" value={student.joinDate} onSave={v=>updateStudent("joinDate",v)} type="date" icon="📌"/>
+        </div>
+
+        {/* Color picker */}
+        <div style={{marginTop:12}}>
+          <div style={{fontSize:11,color:C.textLight,fontWeight:600,textTransform:"uppercase",letterSpacing:0.5,marginBottom:6}}>🎨 Student Color</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {COLORS.map(c=>(
+              <button key={c} onClick={()=>updateStudent("color",c)} style={{width:28,height:28,borderRadius:"50%",background:c,border:`3px solid ${student.color===c?"#1C0A00":"transparent"}`,cursor:"pointer",transition:"transform 0.1s",transform:student.color===c?"scale(1.2)":"scale(1)"}}/>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:16}}>
+        {[
+          {v:`${pct}%`,l:"Attendance",c:pct>=75?C.green:C.red,bg:pct>=75?C.greenLight:C.redLight},
+          {v:`₹${paidFee.toLocaleString()}`,l:"Paid",c:C.teal,bg:C.tealLight},
+          {v:`₹${(totalFee-paidFee).toLocaleString()}`,l:"Outstanding",c:totalFee-paidFee>0?C.red:C.green,bg:totalFee-paidFee>0?C.redLight:C.greenLight},
+        ].map(s=>(
+          <div key={s.l} style={{background:s.bg,borderRadius:14,padding:"12px 8px",textAlign:"center",border:`1.5px solid ${s.c}33`}}>
+            <div style={{fontWeight:800,fontSize:20,color:s.c,fontFamily:"'Playfair Display',serif"}}>{s.v}</div>
+            <div style={{fontSize:10,color:C.textMid,marginTop:3,fontWeight:600}}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Sub-tabs */}
+      <div style={{display:"flex",gap:6,marginBottom:16,background:C.surface,borderRadius:14,padding:5,border:`1.5px solid ${C.border}`}}>
+        {[["sessions","🎹 Sessions"],["fees","💰 Fees"],["exams","🏆 Exams"]].map(([t,l])=>(
+          <button key={t} onClick={()=>setTab(t)} style={{flex:1,background:tab===t?student.color:"transparent",color:tab===t?"#fff":C.textMid,border:"none",borderRadius:10,padding:"9px 4px",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"'Nunito',sans-serif",transition:"all 0.15s",boxShadow:tab===t?`0 2px 8px ${student.color}55`:"none"}}>{l}</button>
+        ))}
+      </div>
+
+      {/* ── SESSIONS tab ── */}
+      {tab==="sessions"&&(
+        <div>
+          <PrimaryBtn onClick={()=>setModal("session")} color={student.color} style={{width:"100%",marginBottom:14}}>+ Log New Session</PrimaryBtn>
+          {sessions.length===0&&<div style={{textAlign:"center",color:C.textLight,padding:40,fontSize:14}}>No sessions yet. Log the first one!</div>}
+          {sessions.map(s=>(
+            <div key={s.id} style={{background:C.card,borderRadius:16,padding:14,marginBottom:12,border:`2px solid ${s.attended?C.border:C.redLight}`,boxShadow:C.shadow}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                  <div style={{width:10,height:10,borderRadius:"50%",background:s.attended?C.green:C.red,flexShrink:0}}/>
+                  <span style={{fontWeight:700,fontSize:14,color:C.text}}>{fmt(s.date)}</span>
+                </div>
+                <div style={{display:"flex",gap:6,alignItems:"center"}}>
+                  {s.piece&&<Tag label={s.piece} color={student.color}/>}
+                  {s.duration&&<span style={{fontSize:11,color:C.textLight}}>{s.duration}min</span>}
+                  <button onClick={()=>setEditSess(editSess===s.id?null:s.id)} style={{background:C.orangeLight,border:"none",color:C.orange,borderRadius:8,padding:"4px 8px",fontSize:11,cursor:"pointer",fontWeight:600}}>✏️ Edit</button>
+                  <button onClick={()=>deleteRecord("sessions",s.id)} style={{background:C.redLight,border:"none",color:C.red,borderRadius:8,padding:"4px 8px",fontSize:11,cursor:"pointer"}}>🗑</button>
+                </div>
+              </div>
+
+              {editSess===s.id?(
+                <div style={{background:C.bg,borderRadius:12,padding:12,display:"flex",flexDirection:"column",gap:8,border:`1.5px solid ${C.border}`}}>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <Inp type="date" value={s.date} onChange={e=>updateSession(s.id,"date",e.target.value)}/>
+                    <Sel value={s.attended} onChange={e=>updateSession(s.id,"attended",e.target.value==="true")}>
+                      <option value="true">Present ✅</option>
+                      <option value="false">Absent ❌</option>
+                    </Sel>
+                  </div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                    <Inp placeholder="Piece / Song" value={s.piece||""} onChange={e=>updateSession(s.id,"piece",e.target.value)} list="plist"/>
+                    <Inp type="number" placeholder="Duration (min)" value={s.duration||""} onChange={e=>updateSession(s.id,"duration",parseInt(e.target.value))}/>
+                  </div>
+                  <datalist id="plist">{PIECES_LIST.map(p=><option key={p} value={p}/>)}</datalist>
+                  <Ta rows={2} placeholder="What was learnt…" value={s.whatLearnt||""} onChange={e=>updateSession(s.id,"whatLearnt",e.target.value)}/>
+                  <Ta rows={2} placeholder="Homework / practice…" value={s.homework||""} onChange={e=>updateSession(s.id,"homework",e.target.value)}/>
+                  <PrimaryBtn onClick={()=>setEditSess(null)} color={C.green} style={{alignSelf:"flex-start"}}>✓ Done</PrimaryBtn>
+                </div>
+              ):(
+                s.attended?<>
+                  {s.whatLearnt&&<div style={{fontSize:13,color:C.text,marginBottom:8,lineHeight:1.6,background:C.tealLight,borderRadius:10,padding:"8px 12px"}}><span style={{color:C.teal,fontWeight:700}}>📚 Learnt: </span>{s.whatLearnt}</div>}
+                  {s.homework&&<div style={{fontSize:13,color:C.text,lineHeight:1.6,background:C.violetLight,borderRadius:10,padding:"8px 12px"}}><span style={{color:C.violet,fontWeight:700}}>📝 Homework: </span>{s.homework}</div>}
+                </>:<div style={{background:C.redLight,borderRadius:10,padding:"6px 12px",fontSize:13,color:C.red,fontWeight:600}}>Absent this session</div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── FEES tab ── */}
+      {tab==="fees"&&(
+        <div>
+          <PrimaryBtn onClick={()=>setModal("fee")} color={student.color} style={{width:"100%",marginBottom:14}}>+ Add Fee Record</PrimaryBtn>
+          {fees.length===0&&<div style={{textAlign:"center",color:C.textLight,padding:40,fontSize:14}}>No fee records yet.</div>}
+          {fees.map(f=>{
+            const pct=Math.round(f.paid/f.amount*100);
+            const sc=feeColor(f.status);
+            return(
+              <div key={f.id} style={{background:C.card,borderRadius:16,padding:16,marginBottom:12,border:`2px solid ${sc}33`,boxShadow:C.shadow}}>
+                {/* Editable fee header */}
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>
+                  <EditField label="Month / Period" value={f.month} onSave={v=>updateFee(f.id,{month:v})} icon="📅" placeholder="e.g. June 2026"/>
+                  <EditField label="Total Fee ₹" value={String(f.amount)} onSave={v=>updateFee(f.id,{amount:parseInt(v)})} type="number" icon="💰"/>
+                  <EditField label="Amount Paid ₹" value={String(f.paid)} onSave={v=>updateFee(f.id,{paid:parseInt(v)})} type="number" icon="✅"/>
+                  <EditField label="Date Paid" value={f.paidDate||""} onSave={v=>updateFee(f.id,{paidDate:v})} type="date" icon="📆"/>
+                </div>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                  <Badge label={f.status.toUpperCase()} color={sc}/>
+                  <div style={{fontWeight:800,fontSize:16,color:sc}}>₹{f.paid.toLocaleString()} <span style={{fontSize:12,color:C.textLight,fontWeight:400}}>/ ₹{f.amount.toLocaleString()}</span></div>
+                </div>
+                <div style={{height:8,background:C.bg,borderRadius:20,overflow:"hidden",border:`1px solid ${C.border}`}}>
+                  <div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,${sc},${sc}cc)`,borderRadius:20,transition:"width 0.4s ease"}}/>
+                </div>
+                <button onClick={()=>deleteRecord("fees",f.id)} style={{marginTop:10,background:C.redLight,border:"none",color:C.red,borderRadius:8,padding:"5px 12px",fontSize:11,cursor:"pointer",fontWeight:600}}>🗑 Delete</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── EXAMS tab ── */}
+      {tab==="exams"&&(
+        <div>
+          <PrimaryBtn onClick={()=>setModal("exam")} color={student.color} style={{width:"100%",marginBottom:14}}>+ Add Exam / Assessment</PrimaryBtn>
+          {exams.length===0&&<div style={{textAlign:"center",color:C.textLight,padding:40,fontSize:14}}>No exams scheduled.</div>}
+          {exams.map(e=>{
+            const upcoming=e.status==="upcoming";
+            const days=daysUntil(e.date);
+            return(
+              <div key={e.id} style={{background:C.card,borderRadius:16,padding:16,marginBottom:12,border:`2px solid ${upcoming?C.amber+"55":C.greenLight}`,boxShadow:C.shadow}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
+                  <Badge label={upcoming?"UPCOMING":"COMPLETED"} color={upcoming?C.amber:C.green}/>
+                  {upcoming&&<Badge label={`${days}d away`} color={days<=14?C.red:C.blue}/>}
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
+                  <EditField label="Exam Name" value={e.name} onSave={v=>updateExam(e.id,"name",v)} icon="🏆"/>
+                  <EditField label="Date" value={e.date} onSave={v=>updateExam(e.id,"date",v)} type="date" icon="📅"/>
+                  <EditField label="Venue" value={e.venue} onSave={v=>updateExam(e.id,"venue",v)} icon="📍"/>
+                  <EditField label="Status" value={e.status} onSave={v=>updateExam(e.id,"status",v)} options={["upcoming","completed"]} icon="🔖"/>
+                </div>
+                <EditField label="Pieces / Repertoire" value={e.pieces} onSave={v=>updateExam(e.id,"pieces",v)} multiline icon="🎵"/>
+                <EditField label="Result (if completed)" value={e.result||""} onSave={v=>updateExam(e.id,"result",v)} icon="🥇" placeholder="e.g. Distinction – 92/100"/>
+                {e.result&&<div style={{background:C.greenLight,borderRadius:10,padding:"8px 12px",fontSize:13,color:C.green,fontWeight:700,marginTop:6}}>🏆 {e.result}</div>}
+                <button onClick={()=>deleteRecord("exams",e.id)} style={{marginTop:10,background:C.redLight,border:"none",color:C.red,borderRadius:8,padding:"5px 12px",fontSize:11,cursor:"pointer",fontWeight:600}}>🗑 Delete</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── Add session modal ── */}
+      {modal==="session"&&(
+        <Modal title="Log Piano Session" onClose={()=>{setModal(null);setForm({});}} accentColor={student.color}>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <Inp type="date" value={form.date||""} onChange={e=>setForm({...form,date:e.target.value})}/>
+              <Sel value={form.attended??"true"} onChange={e=>setForm({...form,attended:e.target.value==="true"})}>
+                <option value="true">Present ✅</option>
+                <option value="false">Absent ❌</option>
+              </Sel>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <Inp placeholder="Piece / Song" value={form.piece||""} onChange={e=>setForm({...form,piece:e.target.value})} list="plist2"/>
+              <Inp type="number" placeholder="Duration (min)" value={form.duration||""} onChange={e=>setForm({...form,duration:parseInt(e.target.value)})}/>
+            </div>
+            <datalist id="plist2">{PIECES_LIST.map(p=><option key={p} value={p}/>)}</datalist>
+            <Ta rows={3} placeholder="What was learnt / taught today…" value={form.whatLearnt||""} onChange={e=>setForm({...form,whatLearnt:e.target.value})}/>
+            <Ta rows={3} placeholder="Homework / practice instructions…" value={form.homework||""} onChange={e=>setForm({...form,homework:e.target.value})}/>
+            <PrimaryBtn color={student.color} onClick={()=>saveNew("sessions",{...form,attended:form.attended!==false})}>Save Session</PrimaryBtn>
+          </div>
+        </Modal>
+      )}
+
+      {modal==="fee"&&(
+        <Modal title="Add Fee Record" onClose={()=>{setModal(null);setForm({});}} accentColor={student.color}>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <Inp placeholder="Month (e.g. July 2026)" value={form.month||""} onChange={e=>setForm({...form,month:e.target.value})}/>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <Inp type="number" placeholder="Total Fee ₹" value={form.amount||""} onChange={e=>setForm({...form,amount:parseInt(e.target.value)})}/>
+              <Inp type="number" placeholder="Amount Paid ₹" value={form.paid||""} onChange={e=>setForm({...form,paid:parseInt(e.target.value)})}/>
+            </div>
+            <Inp type="date" value={form.paidDate||""} onChange={e=>setForm({...form,paidDate:e.target.value})}/>
+            <PrimaryBtn color={student.color} onClick={()=>{
+              const paid=form.paid||0,amount=form.amount||0;
+              saveNew("fees",{...form,paid,amount,status:feeStatus(paid,amount)});
+            }}>Save Fee Record</PrimaryBtn>
+          </div>
+        </Modal>
+      )}
+
+      {modal==="exam"&&(
+        <Modal title="Add Exam / Assessment" onClose={()=>{setModal(null);setForm({});}} accentColor={student.color}>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            <Inp placeholder="Exam name (e.g. ABRSM Grade 3)" value={form.name||""} onChange={e=>setForm({...form,name:e.target.value})}/>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              <Inp type="date" value={form.date||""} onChange={e=>setForm({...form,date:e.target.value})}/>
+              <Sel value={form.status||"upcoming"} onChange={e=>setForm({...form,status:e.target.value})}>
+                <option value="upcoming">Upcoming</option>
+                <option value="completed">Completed</option>
+              </Sel>
+            </div>
+            <Inp placeholder="Venue" value={form.venue||""} onChange={e=>setForm({...form,venue:e.target.value})}/>
+            <Ta rows={2} placeholder="Pieces / repertoire" value={form.pieces||""} onChange={e=>setForm({...form,pieces:e.target.value})}/>
+            <Inp placeholder="Result (if completed)" value={form.result||""} onChange={e=>setForm({...form,result:e.target.value})}/>
+            <PrimaryBtn color={student.color} onClick={()=>saveNew("exams",form)}>Save Exam</PrimaryBtn>
+          </div>
+        </Modal>
+      )}
+
+      {modal==="avatar"&&(
+        <Modal title="Change Avatar" onClose={()=>setModal(null)} accentColor={student.color}>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",justifyContent:"center"}}>
+            {AVATARS.map(a=>(
+              <button key={a} onClick={()=>{updateStudent("avatar",a);setModal(null);}} style={{width:52,height:52,borderRadius:14,background:student.avatar===a?student.color+"22":C.bg,border:`2px solid ${student.avatar===a?student.color:C.border}`,cursor:"pointer",fontSize:26,transition:"all 0.1s"}}>{a}</button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ─── Add Student Modal ───────────────────────────────────────────
+const AddStudentModal=({onClose,onSave})=>{
+  const [form,setForm]=useState({feeMonthly:2500,avatar:"🎹",color:C.orange,level:"Beginner"});
+  return(
+    <Modal title="✨ Add New Student" onClose={onClose} accentColor={C.orange}>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <Inp placeholder="Full Name *" value={form.name||""} onChange={e=>setForm({...form,name:e.target.value})}/>
+          <Inp type="number" placeholder="Age" value={form.age||""} onChange={e=>setForm({...form,age:parseInt(e.target.value)})}/>
+        </div>
+        <Sel value={form.level} onChange={e=>setForm({...form,level:e.target.value})}>
+          {LEVELS.map(l=><option key={l} value={l}>{l}</option>)}
+        </Sel>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <Inp placeholder="Phone" value={form.phone||""} onChange={e=>setForm({...form,phone:e.target.value})}/>
+          <Inp placeholder="Email" value={form.email||""} onChange={e=>setForm({...form,email:e.target.value})}/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <Sel value={form.lessonDay||""} onChange={e=>setForm({...form,lessonDay:e.target.value})}>
+            <option value="">Lesson Day</option>
+            {DAYS.map(d=><option key={d} value={d}>{d}</option>)}
+          </Sel>
+          <Inp placeholder="Lesson Time (4:00 PM)" value={form.lessonTime||""} onChange={e=>setForm({...form,lessonTime:e.target.value})}/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          <Inp type="number" placeholder="Monthly Fee ₹" value={form.feeMonthly||""} onChange={e=>setForm({...form,feeMonthly:parseInt(e.target.value)})}/>
+          <Inp type="date" value={form.joinDate||""} onChange={e=>setForm({...form,joinDate:e.target.value})}/>
+        </div>
+        <div>
+          <div style={{fontSize:11,color:C.textLight,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:6}}>Avatar</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {AVATARS.map(a=>(
+              <button key={a} onClick={()=>setForm({...form,avatar:a})} style={{width:40,height:40,borderRadius:10,background:form.avatar===a?C.orange+"22":C.bg,border:`2px solid ${form.avatar===a?C.orange:C.border}`,cursor:"pointer",fontSize:20}}>{a}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:11,color:C.textLight,fontWeight:700,textTransform:"uppercase",letterSpacing:0.5,marginBottom:6}}>Color</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {COLORS.map(c=>(
+              <button key={c} onClick={()=>setForm({...form,color:c})} style={{width:30,height:30,borderRadius:"50%",background:c,border:`3px solid ${form.color===c?"#1C0A00":"transparent"}`,cursor:"pointer",transform:form.color===c?"scale(1.2)":"scale(1)",transition:"transform 0.1s"}}/>
+            ))}
+          </div>
+        </div>
+        <PrimaryBtn onClick={()=>{if(!form.name)return;onSave({...form,id:Date.now()});onClose();}}>Add Student</PrimaryBtn>
+      </div>
+    </Modal>
+  );
+};
+
+// ─── Overview Dashboard ───────────────────────────────────────────
+const Overview=({data,onSelectStudent})=>{
+  const totalDue=data.fees.filter(f=>f.status!=="paid").reduce((s,f)=>s+(f.amount-f.paid),0);
+  const upcomingExams=data.exams.filter(e=>e.status==="upcoming").sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const debtors=data.students.map(s=>({s,due:data.fees.filter(f=>f.studentId===s.id&&f.status!=="paid").reduce((a,f)=>a+(f.amount-f.paid),0)})).filter(x=>x.due>0);
+
+  return(
+    <div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:20}}>
+        {[
+          {icon:"👩‍🎓",label:"Total Students",value:data.students.length,sub:`${data.students.length}/50 slots`,c:C.orange,bg:C.orangeLight},
+          {icon:"💸",label:"Fees Outstanding",value:`₹${totalDue.toLocaleString()}`,c:totalDue>0?C.red:C.green,bg:totalDue>0?C.redLight:C.greenLight},
+          {icon:"🎹",label:"Sessions (June)",value:data.sessions.filter(s=>s.date?.startsWith("2026-06")).length,c:C.blue,bg:C.blueLight},
+          {icon:"🏆",label:"Upcoming Exams",value:upcomingExams.length,c:C.violet,bg:C.violetLight},
+        ].map(s=>(
+          <div key={s.label} style={{background:s.bg,borderRadius:16,padding:16,border:`2px solid ${s.c}22`,boxShadow:`0 2px 12px ${s.c}15`}}>
+            <div style={{fontSize:28,marginBottom:6}}>{s.icon}</div>
+            <div style={{fontWeight:900,fontSize:26,color:s.c,fontFamily:"'Playfair Display',serif",lineHeight:1}}>{s.value}</div>
+            <div style={{fontSize:11,color:C.textMid,marginTop:4,fontWeight:600}}>{s.label}</div>
+            {s.sub&&<div style={{fontSize:10,color:C.textLight,marginTop:2}}>{s.sub}</div>}
+          </div>
+        ))}
+      </div>
+
+      {upcomingExams.length>0&&(
+        <div style={{background:C.amberLight,borderRadius:18,padding:16,marginBottom:16,border:`2px solid ${C.amber}33`}}>
+          <div style={{fontWeight:800,color:C.amber,marginBottom:12,fontSize:15,fontFamily:"'Playfair Display',serif"}}>🏆 Upcoming Exams</div>
+          {upcomingExams.slice(0,4).map(e=>{
+            const s=data.students.find(x=>x.id===e.studentId);
+            const days=daysUntil(e.date);
+            return(
+              <div key={e.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:`1px solid ${C.amber}33`}}>
+                <div>
+                  <div style={{fontSize:13,fontWeight:700,color:C.text}}>{e.name}</div>
+                  <div style={{fontSize:11,color:C.textMid,marginTop:1}}>{s?.name}</div>
+                </div>
+                <div style={{textAlign:"right",display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4}}>
+                  <div style={{fontSize:11,color:C.textMid}}>{fmt(e.date)}</div>
+                  <Badge label={`${days}d`} color={days<=14?C.red:C.amber}/>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {debtors.length>0&&(
+        <div style={{background:C.redLight,borderRadius:18,padding:16,border:`2px solid ${C.red}22`}}>
+          <div style={{fontWeight:800,color:C.red,marginBottom:12,fontSize:15,fontFamily:"'Playfair Display',serif"}}>💰 Outstanding Fees</div>
+          {debtors.map(({s,due})=>(
+            <div key={s.id} onClick={()=>onSelectStudent(s)} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:`1px solid ${C.red}22`,cursor:"pointer"}}>
+              <div style={{display:"flex",gap:10,alignItems:"center"}}>
+                <span style={{fontSize:20}}>{s.avatar}</span>
+                <span style={{fontSize:13,fontWeight:600,color:C.text}}>{s.name}</span>
+              </div>
+              <Badge label={`₹${due.toLocaleString()} due`} color={C.red}/>
+            </div>
+          ))}
+        </div>
+      )}
+      {debtors.length===0&&(
+        <div style={{background:C.greenLight,borderRadius:16,padding:16,textAlign:"center",border:`2px solid ${C.green}22`}}>
+          <div style={{fontSize:28,marginBottom:6}}>🎉</div>
+          <div style={{fontWeight:700,color:C.green,fontSize:15}}>All fees up to date!</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── ROOT ────────────────────────────────────────────────────────
+export default function App(){
+  const [data,setData]=useState(SEED);
+  const [view,setView]=useState("students");
+  const [selectedStudent,setSelectedStudent]=useState(null);
+  const [showAdd,setShowAdd]=useState(false);
+  const [search,setSearch]=useState("");
+
+  const filtered=useMemo(()=>data.students.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())),[data.students,search]);
+
+  const goToStudent=(s)=>{setSelectedStudent(s);setView("detail");};
+  const goBack=()=>{setSelectedStudent(null);setView("students");};
+
+  return(
+    <div style={{minHeight:"100vh",background:C.bg,color:C.text,fontFamily:"'Nunito',sans-serif"}}>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Nunito:wght@400;600;700;800;900&display=swap'); * {box-sizing:border-box;} input,select,textarea{font-family:'Nunito',sans-serif!important;}`}</style>
+
+      {/* Header */}
+      <div style={{background:`linear-gradient(135deg,${C.orange},${C.pink})`,padding:"18px 20px 0",boxShadow:"0 4px 20px rgba(249,115,22,0.25)"}}>
+        <div style={{maxWidth:520,margin:"0 auto"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+            <div style={{width:46,height:46,borderRadius:14,background:"rgba(255,255,255,0.25)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,border:"2px solid rgba(255,255,255,0.4)"}}>🎹</div>
+            <div style={{flex:1}}>
+              <div style={{fontWeight:900,fontSize:22,color:"#fff",fontFamily:"'Playfair Display',serif",letterSpacing:"-0.5px",textShadow:"0 1px 4px rgba(0,0,0,0.15)"}}>Piano Studio</div>
+              <div style={{fontSize:11,color:"rgba(255,255,255,0.8)",marginTop:1}}>Student Management</div>
+            </div>
+            <div style={{background:"rgba(255,255,255,0.25)",color:"#fff",borderRadius:10,padding:"5px 12px",fontSize:12,fontWeight:800,border:"1px solid rgba(255,255,255,0.3)"}}>{data.students.length}/50</div>
+          </div>
+          <div style={{display:"flex",gap:0}}>
+            {[["overview","Overview"],["students","Students"]].map(([v,l])=>{
+              const active=view===v||(view==="detail"&&v==="students");
+              return(
+                <button key={v} onClick={()=>{setView(v);setSelectedStudent(null);}} style={{flex:1,background:"transparent",border:"none",color:active?"#fff":"rgba(255,255,255,0.65)",borderBottom:`3px solid ${active?"#fff":"transparent"}`,padding:"10px 0",fontSize:14,fontWeight:active?800:600,cursor:"pointer",fontFamily:"'Nunito',sans-serif",transition:"all 0.15s"}}>{l}</button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div style={{maxWidth:520,margin:"0 auto",padding:"20px 16px"}}>
+
+        {view==="overview"&&<Overview data={data} onSelectStudent={goToStudent}/>}
+
+        {view==="students"&&(
+          <div>
+            <div style={{display:"flex",gap:10,marginBottom:16}}>
+              <input placeholder="🔍  Search students…" value={search} onChange={e=>setSearch(e.target.value)} style={{flex:1,background:C.surface,color:C.text,border:`1.5px solid ${C.border}`,borderRadius:12,padding:"10px 14px",fontSize:13,fontFamily:"'Nunito',sans-serif",outline:"none",boxShadow:C.shadow}}
+                onFocus={e=>e.target.style.borderColor=C.orange} onBlur={e=>e.target.style.borderColor=C.border}/>
+              {data.students.length<50&&<PrimaryBtn onClick={()=>setShowAdd(true)} style={{whiteSpace:"nowrap",flexShrink:0}}>+ Add</PrimaryBtn>}
+            </div>
+            {filtered.length===0&&<div style={{textAlign:"center",color:C.textLight,padding:40,fontSize:14}}>No students found.</div>}
+            {filtered.map(s=>(
+              <StudentCard key={s.id} student={s} sessions={data.sessions} fees={data.fees} onSelect={goToStudent}/>
+            ))}
+          </div>
+        )}
+
+        {view==="detail"&&selectedStudent&&(
+          <StudentDetail student={selectedStudent} data={data} setData={setData} onBack={goBack}/>
+        )}
+      </div>
+
+      {showAdd&&(
+        <AddStudentModal onClose={()=>setShowAdd(false)} onSave={s=>setData(p=>({...p,students:[...p.students,s]}))}/>
+      )}
+    </div>
+  );
+}
